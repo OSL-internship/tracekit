@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "TraceKit",
+  "version": "1.0.0",
+  "description": "Capture screenshots and record browser issues.",
+  "permissions": [
+    "activeTab"
+  ],
+  "action": {
+    "default_popup": "index.html"
+  }
+}
