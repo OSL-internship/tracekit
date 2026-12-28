@@ -5,7 +5,6 @@ import { randomUUID } from "crypto";
 
 const uploadDir = path.join(process.cwd(), "public", "uploads");
 
-// Create uploads folder if it doesn't exist
 fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
@@ -15,7 +14,6 @@ const storage = multer.diskStorage({
 
   filename: function (req, file, cb) {
     const extension = path.extname(file.originalname).toLowerCase();
-
     cb(null, `${randomUUID()}${extension}`);
   },
 });
@@ -28,16 +26,33 @@ const upload = multer({
   },
 
   fileFilter: function (req, file, cb) {
-    const allowedTypes = ["image/png", "image/jpeg","video/webm",
-    "video/mp4",];
+    const allowedTypes = [
+      "image/png",
+      "image/jpeg",
+      "video/webm",
+      "video/mp4",
+    ];
 
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Only PNG, JPEG, WEBM and MP4 files are allowed"));
+      cb(new Error("Unsupported file type"));
     }
   },
 });
+
+// Make Multer compatible with async API handling
+function runMiddleware(req, res, middleware) {
+  return new Promise((resolve, reject) => {
+    middleware(req, res, (error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
+  });
+}
 
 export const config = {
   api: {
@@ -45,7 +60,16 @@ export const config = {
   },
 };
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
+  // CORS headers for local Chrome Extension development
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
@@ -53,28 +77,30 @@ export default function handler(req, res) {
     });
   }
 
-  upload.single("screenshot")(req, res, (error) => {
-    if (error) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
+  try {
+    await runMiddleware(req, res, upload.single("screenshot"));
 
     if (!req.file) {
       return res.status(400).json({
         success: false,
-        message: "Screenshot is required",
+        message: "File is required",
       });
     }
 
     return res.status(201).json({
-  success: true,
-  message: "File uploaded successfully",
-  mediaUrl: `/uploads/${req.file.filename}`,
-  fileType: req.file.mimetype.startsWith("video/")
-    ? "recording"
-    : "screenshot",
-});
-  });
+      success: true,
+      message: "File uploaded successfully",
+      mediaUrl: `/uploads/${req.file.filename}`,
+      fileType: req.file.mimetype.startsWith("video/")
+        ? "recording"
+        : "screenshot",
+    });
+  } catch (error) {
+    console.error("Upload Error:", error);
+
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Upload failed",
+    });
+  }
 }

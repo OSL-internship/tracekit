@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Jam from "@/models/Jam";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(request) {
   try {
     await connectDB();
+    const currentUser = await getCurrentUser();
+
+    if (!currentUser) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized. Please login." },
+        { status: 401 },
+      );
+    }
+
 
     const body = await request.json();
 
@@ -17,7 +27,7 @@ export async function POST(request) {
           success: false,
           message: "Valid Jam type is required",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -32,6 +42,7 @@ export async function POST(request) {
       networkRequests: body.networkRequests || [],
       environment: body.environment || {},
       actions: body.actions || [],
+      createdBy: currentUser._id,
     });
 
     return NextResponse.json(
@@ -40,9 +51,8 @@ export async function POST(request) {
         message: "Jam created successfully",
         jam,
       },
-      { status: 201 }
+      { status: 201 },
     );
-
   } catch (error) {
     console.error("Create Jam Error:", error);
 
@@ -51,7 +61,7 @@ export async function POST(request) {
         success: false,
         message: "Failed to create Jam",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -60,7 +70,18 @@ export async function GET() {
   try {
     await connectDB();
 
-    const jams = await Jam.find().sort({ createdAt: -1 });
+    const currentUser = await getCurrentUser();
+
+    if (!currentUser) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized. Please login." },
+        { status: 401 }
+      );
+    }
+
+    const jams = await Jam.find({
+      createdBy: currentUser._id,
+    }).sort({ createdAt: -1 });
 
     return NextResponse.json({
       success: true,
@@ -70,10 +91,7 @@ export async function GET() {
     console.error("Fetch Jams Error:", error);
 
     return NextResponse.json(
-      {
-        success: false,
-        message: "Failed to fetch Jams",
-      },
+      { success: false, message: "Failed to fetch Jams" },
       { status: 500 }
     );
   }

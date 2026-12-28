@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const UserSchema = new mongoose.Schema(
@@ -16,9 +17,17 @@ const UserSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Optional: old password-based users remain compatible
     password: {
       type: String,
-      required: true,
+      default: null,
+    },
+
+    // Google OAuth account identifier
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
   },
   {

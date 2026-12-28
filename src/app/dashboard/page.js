@@ -14,7 +14,7 @@ useEffect(() => {
     try {
       const response = await fetch("/api/jams");
       const data = await response.json();
-
+      console.log("All Jams:", data.jams);
       if (data.success) {
         setJams(data.jams);
       }
@@ -64,50 +64,70 @@ useEffect(() => {
         </div>
 
        
+
 {/* Jam Cards */}
 <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-    {loading ? (
-  <p>Loading Jams...</p>
-) : jams.length === 0 ? (
-  <p>No Jams found. Create your first Jam!</p>
-) : (
-  jams.map((jam) => (
-    <Link href={`/jam/${jam._id}`} key={jam._id}>
-      <div>
-        <h3>{jam.title}</h3>
-        <p>{jam.type}</p>
-      </div>
-    </Link>
-  ))
-)}
-  {jams.map((jam, index) => (
-    <Link
-      key={jam._id}
-      href={`/jams/${jam._id}`}
-      className="group cursor-pointer"
-    >]
-      {/* Video Preview */}
-      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-[#e8e8e2] bg-[#eaeae5] transition group-hover:shadow-md">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-xl text-[#171717] shadow">
-          ▶
+  {loading ? (
+    <p>Loading Jams...</p>
+  ) : jams.length === 0 ? (
+    <p>No Jams found. Create your first Jam!</p>
+  ) : (
+    jams.map((jam) => (
+      <Link
+        key={jam._id}
+        href={`/jam/${jam._id}`}
+        className="group cursor-pointer"
+      >
+        {/* Media Preview */}
+        <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-[#e8e8e2] bg-[#eaeae5] transition group-hover:shadow-md">
+
+          {jam.mediaUrl && jam.type === "recording" ? (
+            <video
+              src={jam.mediaUrl}
+              muted
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-cover"
+            />
+          ) : jam.mediaUrl && jam.type === "screenshot" ? (
+    <> <p className="text-xs text-red-500">
+  Type: {jam.type} | URL: {jam.mediaUrl}
+</p>
+            <img
+              src={jam.mediaUrl}
+              alt={jam.title}
+              className="h-full w-full object-cover"
+            />
+          </>) : (
+            <span className="text-sm text-gray-500">
+              No preview available
+            </span>
+          )}
+
+          {jam.type === "recording" && (
+            <div className="absolute flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-xl text-[#171717] shadow">
+              ▶
+            </div>
+          )}
+
+          <span className="absolute bottom-3 left-3 rounded bg-black/70 px-2 py-1 text-xs text-white">
+            {jam.type}
+          </span>
         </div>
 
-        <span className="absolute bottom-3 left-3 rounded bg-black/70 px-2 py-1 text-xs text-white">
-          {jam.type}
-        </span>
-      </div>
+        {/* Title */}
+        <h3 className="mt-3 text-sm font-semibold text-[#222222]">
+          {jam.title}
+        </h3>
 
-      {/* Title */}
-      <h3 className="mt-3 text-sm font-semibold text-[#222222]">
-        {jam.title}
-      </h3>
-
-      <p className="mt-1 text-xs text-[#888888]">
-        {jam.date}
-      </p>
-    </Link>
-  ))}
+        <p className="mt-1 text-xs text-[#888888]">
+          {new Date(jam.createdAt).toLocaleDateString()}
+        </p>
+      </Link>
+    ))
+  )}
 </div>
+
 
         <p className="mt-4 text-xs text-[#999999]">
           Showing {jams.length} sample Jams
